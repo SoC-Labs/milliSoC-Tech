@@ -42,7 +42,25 @@ export IPXACT_SHARED="${CSSOC_SHARED}/tools/bin"
 #-----------------------------------------------------------------------------
 # The Socrates installation ships the exact tool versions the SoC-400
 # delivery was qualified against.  Reuse them rather than the system ones.
-_SOCRATES_THIRDPARTY="/apps/ARM-Socrates/etc/thirdparty/ad_3p_tools"
+_SOCRATES_CLI="$(command -v socrates_cli || true)"
+if [ -z "${_SOCRATES_CLI}" ]; then
+    echo "ERROR: socrates_cli is not on PATH; cannot locate Socrates third-party tools." >&2
+    return 1 2>/dev/null || exit 1
+fi
+
+_SOCRATES_CLI="$(readlink -f -- "${_SOCRATES_CLI}")"
+_SOCRATES_ROOT="$(dirname "${_SOCRATES_CLI}")"
+while [ "${_SOCRATES_ROOT}" != "/" ] && \
+      [ ! -d "${_SOCRATES_ROOT}/etc/thirdparty/ad_3p_tools" ]; do
+    _SOCRATES_ROOT="$(dirname "${_SOCRATES_ROOT}")"
+done
+
+_SOCRATES_THIRDPARTY="${_SOCRATES_ROOT}/etc/thirdparty/ad_3p_tools"
+if [ ! -d "${_SOCRATES_THIRDPARTY}" ]; then
+    echo "ERROR: Socrates third-party tools not found relative to ${_SOCRATES_CLI}." >&2
+    echo "       Expected ${_SOCRATES_THIRDPARTY}" >&2
+    return 1 2>/dev/null || exit 1
+fi
 
 export CSSOC_PERL="${_SOCRATES_THIRDPARTY}/perl_5_8_8/linux/bin/perl"
 export CSSOC_XALAN="${_SOCRATES_THIRDPARTY}/xalan_1_8_0/linux/bin/Xalan"

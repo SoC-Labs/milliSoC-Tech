@@ -79,7 +79,7 @@ build_component() {
     done < <(soc400_params "${xml}")
 
     echo "--- ${comp}_${cfg} : ${#params[@]} parameter(s)"
-    "${SCRIPT_DIR}/build_soc400_component.sh" "${comp}" "${cfg}" "${params[@]}" >/dev/null
+    "${SCRIPT_DIR}/build_soc400_component.sh" "${comp}" "${cfg}" "${params[@]}" 
     echo "--- ${comp}_${cfg} : rendered into ${SOCLABS_SOC400_DIR}/logical/${comp}_${cfg}"
 }
 
