@@ -99,9 +99,9 @@ sie300_axi5_sram_ctrl_1 u_SMC(
     .memwen(memwen)
 );
 
-SRAM #(.ADDR_WIDTH(16)) u_SRAM(
+SRAM #(.ADDR_WIDTH(17)) u_SRAM(
     .clk(ACLK),
-    .memaddr(memaddr[15:0]),
+    .memaddr(memaddr[16:0]),
     .memd(memd),
     .memq(memq),
     .memcen(memcen),

@@ -26,6 +26,7 @@
 module millisoc_system(
     input  wire             FCLK,
     input  wire             RT_CLK,
+    input  wire             EXT_CLK,
     input  wire             nPORESET,
 
     // QSPI Signals
@@ -78,9 +79,62 @@ module millisoc_system(
     // M85 ITM trace output through the CoreSight TPIU
     output wire             TRACECLK,
     output wire [3:0]       TRACEDATA,
-    output wire             TRACECTL
+    output wire             TRACECTL,
+
+    // External memory interface (currently to DRAM in FPGA)
+    output wire [8:0]       AWID_EXT,
+    output wire [31:0]      AWADDR_EXT,
+    output wire [7:0]       AWLEN_EXT,
+    output wire [2:0]       AWSIZE_EXT,
+    output wire [1:0]       AWBURST_EXT,
+    output wire             AWLOCK_EXT,
+    output wire [3:0]       AWCACHE_EXT,
+    output wire [2:0]       AWPROT_EXT,
+    output wire             AWVALID_EXT,
+    input wire              AWREADY_EXT,
+    output wire [63:0]      WDATA_EXT,
+    output wire [7:0]       WSTRB_EXT,
+    output wire             WLAST_EXT,
+    output wire             WVALID_EXT,
+    input wire              WREADY_EXT,
+    input wire  [8:0]       BID_EXT,
+    input wire  [1:0]       BRESP_EXT,
+    input wire              BVALID_EXT,
+    output wire             BREADY_EXT,
+    output wire [8:0]       ARID_EXT,
+    output wire [31:0]      ARADDR_EXT,
+    output wire [7:0]       ARLEN_EXT,
+    output wire [2:0]       ARSIZE_EXT,
+    output wire [1:0]       ARBURST_EXT,
+    output wire             ARLOCK_EXT,
+    output wire [3:0]       ARCACHE_EXT,
+    output wire [2:0]       ARPROT_EXT,
+    output wire             ARVALID_EXT,
+    input wire              ARREADY_EXT,
+    input wire  [8:0]       RID_EXT,
+    input wire  [63:0]      RDATA_EXT,
+    input wire  [1:0]       RRESP_EXT,
+    input wire              RLAST_EXT,
+    input wire              RVALID_EXT,
+    output wire             RREADY_EXT
 );
 
+// Parameterise memory sizes - NOT YET IMPLEMENTED
+// localparam  M_ITCM_ADDR_WIDTH = 16; // 64 KiB
+// localparam  M_DTCM_ADDR_WIDTH = 16; // 64 KiB
+//
+// localparam  R_ATCM_ADDR_WIDTH = 16; // 64 KiB
+// localparam  R_BTCM_ADDR_WIDTH = 15; // 32 KiB
+//
+// localparam  SRAM_ADDR_WIDTH = 16;   // 64 KiB
+// localparam  ROM_ADDR_WIDTH = 11;    // 2 KiB
+//
+// // Convert Address width to size code
+// wire [3:0] M_ITCM_SZ = (M_ITCM_ADDR_WIDTH-9);
+// wire [3:0] M_DTCM_SZ = (M_DTCM_ADDR_WIDTH-9);
+//
+// wire [3:0] R_ATCM_SZ = (R_ATCM_ADDR_WIDTH-9);
+// wire [3:0] R_BTCM_SZ = (R_BTCM_ADDR_WIDTH-9);
 
 // Internal Wires
 // Clocks and resets
@@ -1452,6 +1506,43 @@ nic400_millisoc_main u_nic400_millisoc_main (
     .HREADY_CPU_S(CPU_S_AHB.HREADY),
     .HRESP_CPU_S(CPU_S_AHB.HRESP),
 
+    .AWID_EXT(AWID_EXT),
+    .AWADDR_EXT(AWADDR_EXT),
+    .AWLEN_EXT(AWLEN_EXT),
+    .AWSIZE_EXT(AWSIZE_EXT),
+    .AWBURST_EXT(AWBURST_EXT),
+    .AWLOCK_EXT(AWLOCK_EXT),
+    .AWCACHE_EXT(AWCACHE_EXT),
+    .AWPROT_EXT(AWPROT_EXT),
+    .AWVALID_EXT(AWVALID_EXT),
+    .AWREADY_EXT(AWREADY_EXT),
+    .WDATA_EXT(WDATA_EXT),
+    .WSTRB_EXT(WSTRB_EXT),
+    .WLAST_EXT(WLAST_EXT),
+    .WVALID_EXT(WVALID_EXT),
+    .WREADY_EXT(WREADY_EXT),
+    .BID_EXT(BID_EXT),
+    .BRESP_EXT(BRESP_EXT),
+    .BVALID_EXT(BVALID_EXT),
+    .BREADY_EXT(BREADY_EXT),
+    .ARID_EXT(ARID_EXT),
+    .ARADDR_EXT(ARADDR_EXT),
+    .ARLEN_EXT(ARLEN_EXT),
+    .ARSIZE_EXT(ARSIZE_EXT),
+    .ARBURST_EXT(ARBURST_EXT),
+    .ARLOCK_EXT(ARLOCK_EXT),
+    .ARCACHE_EXT(ARCACHE_EXT),
+    .ARPROT_EXT(ARPROT_EXT),
+    .ARVALID_EXT(ARVALID_EXT),
+    .ARREADY_EXT(ARREADY_EXT),
+    .RID_EXT(RID_EXT),
+    .RDATA_EXT(RDATA_EXT),
+    .RRESP_EXT(RRESP_EXT),
+    .RLAST_EXT(RLAST_EXT),
+    .RVALID_EXT(RVALID_EXT),
+    .RREADY_EXT(RREADY_EXT),
+
+
     .HSELx_QSPI(QSPI_AHB.HSEL),
     .HADDR_QSPI(QSPI_AHB.HADDR),
     .HTRANS_QSPI(QSPI_AHB.HTRANS),
@@ -1836,7 +1927,9 @@ nic400_millisoc_main u_nic400_millisoc_main (
 
     .clk0clk(FCLK),
     .clk0clken(1'b1),
-    .clk0resetn(nPORESET)
+    .clk0resetn(nPORESET),
+    .clk_extclk(EXT_CLK),
+    .clk_extresetn(nPORESET)
 );
 
 endmodule

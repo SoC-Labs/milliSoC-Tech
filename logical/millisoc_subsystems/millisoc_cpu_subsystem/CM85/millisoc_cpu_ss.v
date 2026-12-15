@@ -339,8 +339,8 @@ OLYMPUS #(
     .CFGDTCMSZ(4'b0111),    // 64KB
     .CFGPAHBSZ(3'b001), // 64MB
     .CFGMEMALIAS(5'b00000),
-    .CFGFPU(1'b1),
-    .CFGMVE(2'b10),
+    .CFGFPU(1'b0),
+    .CFGMVE(2'b01),
     .CFGBIGEND(BE),
     .MPUNSDISABLE(1'b1),
     .MPUSDISABLE(1'b1),

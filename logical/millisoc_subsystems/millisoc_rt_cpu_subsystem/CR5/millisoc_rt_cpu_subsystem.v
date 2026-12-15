@@ -639,8 +639,8 @@ CORTEXR5 u_cortexr5(
     .INITRAMB0(1'b1),
     .LOCZRAMA0(1'b1),
     .CFGNMFI0(1'b0),
-    .CFGATCMSZ0(4'b0101), // 16KB
-    .CFGBTCMSZ0(4'b0101), // 16kb
+    .CFGATCMSZ0(4'b0111), // 64KB
+    .CFGBTCMSZ0(4'b0110), // 32kb
     .PARECCENRAM0(3'b000), // No ECC
     .ERRENRAM0(3'b000), // No enable check on TCM
     .RMWENRAM0(2'b00), // Enable RMW
@@ -793,7 +793,7 @@ CORTEXR5 u_cortexr5(
 
 
 cortexr5_tcm
-#(.A_WIDTH                     (16),
+#(.A_WIDTH                     (18),
     .ECC                         (1'b0)
     )
 u_tcm_ram_a
@@ -815,7 +815,7 @@ u_tcm_ram_a
     .parity_out                  (ATCPARITYOUT0));
 
 cortexr5_tcm
-    #(.A_WIDTH                     (16),
+    #(.A_WIDTH                     (17),
     .ECC                         (1'b0)
     )
 u_tcm_ram_b0
@@ -837,7 +837,7 @@ u_tcm_ram_b0
     .parity_out                  (B0TCPARITYOUT0));
 
 cortexr5_tcm
-    #(.A_WIDTH                     (16),
+    #(.A_WIDTH                     (17),
     .ECC                         (1'b0)
     )
 u_tcm_ram_b1

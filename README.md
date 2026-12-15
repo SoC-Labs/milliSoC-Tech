@@ -1,93 +1,148 @@
-# DSPSoC Tech
+# milliSoC Technology Repository
 
+This repository contains the RTL, configured Arm IP, generated integration
+components, file lists, and supporting tooling for the milliSoC reference
+platform. It is the hardware submodule used by the parent milliSoC project.
 
+milliSoC is a modular, reusable System-on-Chip suitable for real-time edge
+applications and AI-accelerator research. The implementation in this
+repository combines application and real-time processors, shared memory,
+accelerator interfaces, DMA, debug, interrupts, peripherals, and external
+memory interfaces.
 
-## Getting started
+## System architecture
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+The top-level RTL integration is
+[`logical/millisoc_system/millisoc_system.sv`](logical/millisoc_system/millisoc_system.sv).
+Its major components are:
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+- **Cortex-M85 application processor** in
+  [`logical/millisoc_subsystems/millisoc_cpu_subsystem/CM85/`](logical/millisoc_subsystems/millisoc_cpu_subsystem/CM85/),
+  providing the configurable M-class compute subsystem, instruction/data
+  tightly coupled memories, caches, and an AXI system bus connection.
+- **Cortex-R5 real-time processor** in
+  [`logical/millisoc_subsystems/millisoc_rt_cpu_subsystem/CR5/`](logical/millisoc_subsystems/millisoc_rt_cpu_subsystem/CR5/),
+  providing the real-time processor and system-master integration.
+- **Ethos-U85 AI accelerator** through
+  [`logical/millisoc_subsystems/millisoc_ai_subsystem/millisoc_ai_subsystem.sv`](logical/millisoc_subsystems/millisoc_ai_subsystem/millisoc_ai_subsystem.sv),
+  with APB control and AXI data interfaces to local SRAM and external memory.
+- **NIC-400 interconnect** for the main and peripheral address domains.
+- **DMA-350** for high-bandwidth system-memory transfers.
+- **Shared SRAM** through the AXI SRAM wrapper and SIE-300 SRAM controller.
+- **MHU-320AE** subsystems for M/R-class interprocessor communication.
+- **AHB QSPI flash controller** for non-volatile boot and application storage.
+- **Boot ROM** for initial R5 execution.
+- **M-class and R-class peripheral subsystems**, including UART, timers,
+  GPIO, RTC, watchdog, SPI, VIC routing, and MHU connections.
+- **CoreSight and SoC-400 debug infrastructure** for processor and system
+  debugging.
 
-## Add your files
+The Cortex-M55 integration remains in
+[`logical/millisoc_subsystems/millisoc_cpu_subsystem/CM55/`](logical/millisoc_subsystems/millisoc_cpu_subsystem/CM55/)
+as an alternative processor source. The current default configuration targets
+the Cortex-M85.
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## Address map and bus configuration
 
+The authoritative interconnect configuration and memory maps are maintained
+under [`socrates/`](socrates/) and
+[`socrates_config/`](socrates_config/). The generated NIC-400 reports and
+memory-map output are under:
+
+- [`socrates/nic400_millisoc_main/`](socrates/nic400_millisoc_main/)
+- [`socrates/nic400_Rx_peripheral/`](socrates/nic400_Rx_peripheral/)
+
+Changes to the system address map must be kept consistent across this RTL
+repository, the parent project memory-map configuration, firmware linker
+scripts, and simulation testbenches.
+
+## Repository layout
+
+- [`logical/millisoc_system/`](logical/millisoc_system/) - top-level system
+  RTL integration.
+- [`logical/millisoc_subsystems/`](logical/millisoc_subsystems/) - CPU,
+  AI, SRAM, clock, reset, control, peripheral, and debug subsystems.
+- [`logical/millisoc_chip_pads/`](logical/millisoc_chip_pads/) - chip-pad
+  wrappers and generic simulation PHY.
+- [`logical/memory_integrations/`](logical/memory_integrations/) - generic
+  TCM, SRAM, and single-port-RAM integrations.
+- [`logical/ahb_qspi/`](logical/ahb_qspi/) - AHB/QSPI flash controller.
+- [`logical/sldma350_tech/`](logical/sldma350_tech/) - DMA-350 integration
+  and configuration.
+- [`logical/ethos_u85/`](logical/ethos_u85/) - generated/configured Ethos-U85
+  RTL.
+- [`logical/nic400_millisoc_main/`](logical/nic400_millisoc_main/) and
+  [`logical/nic400_Rx_peripheral/`](logical/nic400_Rx_peripheral/) -
+  configured main and peripheral NIC-400 interconnect RTL.
+- [`logical/mhu320ae_mx/`](logical/mhu320ae_mx/) and
+  [`logical/mhu320ae_rt/`](logical/mhu320ae_rt/) - MHU-320AE message units.
+- [`logical/sie300/`](logical/sie300/) - SIE-300 SRAM control integration.
+- [`logical/soc400/`](logical/soc400/) - CoreSight SoC-400 integration.
+- [`flist/`](flist/) - top-level and IP file lists for synthesis and
+  simulation.
+- [`socrates/`](socrates/) - configured IP and SoC integration sources.
+- [`tools/`](tools/) - scripts for configuring and building Arm IP components.
+
+Generated RTL under directories such as `logical/ethos_u85/`,
+`logical/nic400_*`, `logical/sldma350_tech/`, and `logical/soc400/` should
+normally be treated as build outputs. Regenerate it from the configured source
+rather than editing generated files directly.
+
+## File lists
+
+The parent project imports the repository through:
+
+- [`flist/millisoc_top.flist`](flist/millisoc_top.flist) - synthesizable
+  milliSoC RTL and IP dependencies.
+- [`flist/millisoc_BEHAV.flist`](flist/millisoc_BEHAV.flist) - behavioral
+  memory and simulation support.
+- [`flist/IP/`](flist/IP/) - individual Arm and third-party IP file lists.
+
+File lists depend on environment variables populated by the parent project's
+`set_env.sh`, in particular `SOCLABS_MILLISOC_TECH_DIR`,
+`ARM_IP_LIBRARY_PATH`, and the component-specific `SOCLABS_*` variables.
+
+## Generating IP
+
+The repository makefile provides targets for its licensed/configurable IP:
+
+```sh
+make build_u85
+make build_nic400
+make build_nic400_periph
+make build_cmsdk
+make build_dma350
+make build_mhu
+make build_soc400
+make build_sram_ctrl
 ```
-cd existing_repo
-git remote add origin https://git.soton.ac.uk/soclabs/dspsoc/dspsoc_tech.git
-git branch -M main
-git push -uf origin main
-```
 
-## Integrate with your tools
+Requirements depend on the selected target:
 
-- [ ] [Set up project integrations](https://git.soton.ac.uk/soclabs/dspsoc/dspsoc_tech/-/settings/integrations)
+- a licensed Arm IP library available through `ARM_IP_LIBRARY_PATH`;
+- Arm Socrates for configured NIC-400, CMSDK, and other Socrates components;
+- the DMA-350 and SIE-300 source/generation environments;
+- `Perl 5.36+` and `Python 3.7+` for Ethos-U85 generation.
 
-## Collaborate with your team
+Run these targets from a source environment established with the parent
+project's `set_env.sh`. Do not execute `set_env.sh`; source it.
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+## Integration notes
 
-## Test and Deploy
+When extending or modifying this repository:
 
-Use the built-in continuous integration in GitLab.
+- keep processor, interconnect, peripheral, firmware, and testbench address
+  maps synchronized;
+- distinguish M85, R5, accelerator, and DMA AXI/AHB access ports;
+- preserve reset, clock-enable, wakeup, and CPUWAIT conventions;
+- verify interrupt routing through the implemented VIC/SoC-interrupt topology;
+- inspect bus monitors and generated memory maps after interconnect changes;
+- keep extension points in the top-level system separate from
+  implementation-specific accelerator IP.
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+## Licensing
 
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+This repository contains integration code and generated/configured components
+that may be subject to Arm Academic Access or other Arm and third-party
+licensing terms. Licensed Arm IP is not included in a usable form unless its
+licensed source library is present in the build environment.

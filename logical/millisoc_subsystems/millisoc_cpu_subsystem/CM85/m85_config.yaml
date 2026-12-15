@@ -36,7 +36,7 @@ UNIQUE: blank
 # FALSE: No FPU
 # TRUE:  Include single precision FPU
 #
-FPU: TRUE
+FPU: FALSE
 
 # When FPU = FALSE
 # No floating-point hardware is included;
@@ -47,7 +47,7 @@ FPU: TRUE
 # 0: MVE not included
 # 2: Integer and half and single precision
 #
-MVE: 2
+MVE: 1
 
 # Specifies whether the external coprocessor interface is included
 # FALSE: Coprocessor interface not included
