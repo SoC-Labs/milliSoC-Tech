@@ -3,7 +3,6 @@
 
 $(SOCLABS_MILLISOC_TECH_DIR)/logical/sdspi/rtl/sdfrontend.v
 $(SOCLABS_MILLISOC_TECH_DIR)/logical/sdspi/rtl/afifo.v
-$(SOCLABS_MILLISOC_TECH_DIR)/logical/sdspi/rtl/sdio.v
 $(SOCLABS_MILLISOC_TECH_DIR)/logical/sdspi/rtl/sdckgen.v
 $(SOCLABS_MILLISOC_TECH_DIR)/logical/sdspi/rtl/sdwb.v
 $(SOCLABS_MILLISOC_TECH_DIR)/logical/sdspi/rtl/sdskid.v
@@ -19,3 +18,4 @@ $(SOCLABS_MILLISOC_TECH_DIR)/logical/sdspi/rtl/sdfifo.v
 $(SOCLABS_MILLISOC_TECH_DIR)/logical/sdspi/rtl/sddma.v
 $(SOCLABS_MILLISOC_TECH_DIR)/logical/sdspi/rtl/sdtxframe.v
 $(SOCLABS_MILLISOC_TECH_DIR)/logical/sdspi/rtl/sdrxframe.v
+$(SOCLABS_MILLISOC_TECH_DIR)/logical/sdspi/rtl/sdio.v
