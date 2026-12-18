@@ -79,7 +79,7 @@ $(CORTEX_M85_LOGICAL_DIR)/logical/olympus_biu/verilog/olympus_biu_prefetch_buffe
 $(CORTEX_M85_LOGICAL_DIR)/logical/olympus_biu/verilog/olympus_biu_prefetch_fsm.sv
 $(CORTEX_M85_LOGICAL_DIR)/logical/olympus_biu/verilog/olympus_biu_prefetch.sv
 $(CORTEX_M85_LOGICAL_DIR)/logical/olympus_biu/verilog/olympus_biu_read_arbiter.sv
-$(CORTEX_M85_LOGICAL_DIR)/logical/olympus_biu/verilog/olympus_biu_read_buffer.sv
+// $(CORTEX_M85_LOGICAL_DIR)/logical/olympus_biu/verilog/olympus_biu_read_buffer.sv
 $(CORTEX_M85_LOGICAL_DIR)/logical/olympus_biu/verilog/olympus_biu_waddr_buf.sv
 $(CORTEX_M85_LOGICAL_DIR)/logical/olympus_biu/verilog/olympus_biu_write_arbiter.sv
 $(CORTEX_M85_LOGICAL_DIR)/logical/olympus_biu/verilog/olympus_biu.sv

@@ -17,10 +17,9 @@ $(CORTEX_R5_LOGICAL_DIR)/logical/models/modules/DS02_multp.v
 $(CORTEX_R5_LOGICAL_DIR)/logical/models/modules/DS02_tree.v
 $(CORTEX_R5_LOGICAL_DIR)/logical/models/modules/mdl_csa.v
 
-$(CORTEX_R5_LOGICAL_DIR)/logical/models/rams/generic_all/bit_ram2.v
-$(CORTEX_R5_LOGICAL_DIR)/logical/models/rams/generic_all/byte_ram.v
-$(CORTEX_R5_LOGICAL_DIR)/logical/models/rams/generic_all/cortexr5_caches_rams0.v
-$(CORTEX_R5_LOGICAL_DIR)/logical/models/rams/generic_all/cortexr5_caches_rams1.v
+$(SOCLABS_MILLISOC_TECH_DIR)/logical/memory_integrations/generic/byte_ram.v
+$(SOCLABS_MILLISOC_TECH_DIR)/logical/memory_integrations/generic/cortexr5_caches_rams0.v
+$(SOCLABS_MILLISOC_TECH_DIR)/logical/memory_integrations/generic/cortexr5_caches_rams1.v
 
 $(CORTEX_R5_LOGICAL_DIR)/logical/cortexr5_intkit/verilog/ApbChecker/ApbLogger.v
 $(CORTEX_R5_LOGICAL_DIR)/logical/cortexr5_intkit/verilog/ApbChecker/ApbPC.v

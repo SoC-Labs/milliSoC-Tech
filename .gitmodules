@@ -4,3 +4,6 @@
 [submodule "logical/sldma350_tech"]
 	path = logical/sldma350_tech
 	url = https://github.com/SoC-Labs/SLDMA-350-Tech.git
+[submodule "logical/sdspi"]
+	path = logical/sdspi
+	url = https://github.com/SoC-Labs/sdio-controller.git

@@ -116,7 +116,35 @@ module millisoc_system(
     input wire  [1:0]       RRESP_EXT,
     input wire              RLAST_EXT,
     input wire              RVALID_EXT,
-    output wire             RREADY_EXT
+    output wire             RREADY_EXT,
+
+
+    // SDIO PHY to MAC Signals
+    output wire             SDIO_o_cfg_ddr,
+    output wire             SDIO_o_cfg_ds,
+    output wire             SDIO_o_cfg_dscmd,
+    output wire [4:0]       SDIO_o_cfg_sample_shift,
+    output wire [7:0]       SDIO_o_sdclk,
+    output wire             SDIO_o_cmd_en,
+    output wire             SDIO_o_cmd_tristate,
+    output wire [1:0]       SDIO_o_cmd_data,
+    output wire             SDIO_o_data_en,
+    output wire             SDIO_o_data_tristate,
+    output wire             SDIO_o_rx_en,
+    output wire [31:0]      SDIO_o_tx_data,
+    input  wire [1:0]       SDIO_i_cmd_strb,
+    input  wire [1:0]       SDIO_i_cmd_data,
+    input  wire             SDIO_i_cmd_collision,
+    input  wire             SDIO_i_card_busy,
+    input  wire [1:0]       SDIO_i_rx_strb,
+    input  wire [15:0]      SDIO_i_rx_data,
+    input  wire             SDIO_i_crcack,
+    input  wire             SDIO_i_crcnak,
+    output wire             SD_O_1P8V,
+    input  wire             SDIO_AC_VALID,
+    input  wire [1:0]       SDIO_AC_DATA,
+    input  wire             SDIO_AD_VALID,
+    input  wire [31:0]      SDIO_AD_DATA
 );
 
 // Parameterise memory sizes - NOT YET IMPLEMENTED
@@ -203,6 +231,11 @@ axi4_if #(.DATA_W(64), .ID_W(2), .ADDR_W(32)) DEBUG_AXI();
 
 axi3_if #(.DATA_W(64), .ID_W(3), .ADDR_W(32)) CPU_Rx_S_AXI();
 axi3_if #(.DATA_W(32), .ID_W(4), .ADDR_W(32)) Rx_PERI_AXI();
+
+// - AXI to and From SDIO
+axi4_if #(.DATA_W(32), .ID_W(7)   , .ADDR_W(32))    SDIO_S_AXI();
+axi4l #(.DATA_W(32), .ADDR_W(32))                   SDIO_S_AXIL();
+axi4_if #(.DATA_W(64), .ID_W(2)   , .ADDR_W(32))    SDIO_M_AXI();
 
 // - APB for MHUs
 apb4_if RT_MHU_SND();
@@ -359,6 +392,7 @@ wire            Mx_IPC_REC_fst_grp;
 wire            Mx_IPC_REC_err;
 wire            Mx_IPC_REC_fault;
 wire            Mx_IPC_REC_mbx;
+wire            SDIO_IRQ;
 
 assign Rx_CPU_IRQs[1:0]=   SYS_DMA_DONE_IRQ[1:0];
 assign Rx_CPU_IRQs[2]=     IRQ_QSPI_FINISHED;
@@ -393,7 +427,8 @@ assign Mx_CPU_IRQs[8]=      RT_IPC_REC_mbx;
 assign Mx_CPU_IRQs[64:9]=   Mx_PERI_IRQS;
 
 assign Mx_CPU_IRQs[65] = U85_IRQ;
-assign Mx_CPU_IRQs[239:66] = 174'd0;
+assign Mx_CPU_IRQs[66] = SDIO_IRQ;
+assign Mx_CPU_IRQs[239:67] = 173'd0;
 
 reg U85_APB_pwakeup_reg;
 assign U85_APB_pwakeup = U85_APB_pwakeup_reg;
@@ -1453,6 +1488,201 @@ ROM_wrapper u_ROM_wrapper(
     .HREADYOUT(ROM_AHB.HREADYOUT),
     .HRDATA(ROM_AHB.HRDATA),
     .HRESP(ROM_AHB.HRESP)
+);
+
+mkaxi2axil_bridge u_axi2axil (
+    .CLK(SYS_CLK),
+    .RST_N(SYS_RESETn_int),
+
+    .AXI4_AWVALID(SDIO_S_AXI.AWVALID),
+    .AXI4_AWID(SDIO_S_AXI.AWID),
+    .AXI4_AWADDR(SDIO_S_AXI.AWADDR),
+    .AXI4_AWLEN(SDIO_S_AXI.AWLEN),
+    .AXI4_AWSIZE(SDIO_S_AXI.AWSIZE),
+    .AXI4_AWBURST(SDIO_S_AXI.AWBURST),
+    .AXI4_AWLOCK(SDIO_S_AXI.AWLOCK),
+    .AXI4_AWCACHE(SDIO_S_AXI.AWCACHE),
+    .AXI4_AWPROT(SDIO_S_AXI.AWPROT),
+    .AXI4_AWQOS(4'h0),
+    .AXI4_AWREGION(4'h0),
+    .AXI4_AWREADY(SDIO_S_AXI.AWREADY),
+    .AXI4_WVALID(SDIO_S_AXI.WVALID),
+    .AXI4_WDATA(SDIO_S_AXI.WDATA),
+    .AXI4_WSTRB(SDIO_S_AXI.WSTRB),
+    .AXI4_WLAST(SDIO_S_AXI.WLAST),
+    .AXI4_WREADY(SDIO_S_AXI.WREADY),
+    .AXI4_BVALID(SDIO_S_AXI.BVALID),
+    .AXI4_BID(SDIO_S_AXI.BID),
+    .AXI4_BRESP(SDIO_S_AXI.BRESP),
+    .AXI4_BREADY(SDIO_S_AXI.BREADY),
+    .AXI4_ARVALID(SDIO_S_AXI.ARVALID),
+    .AXI4_ARID(SDIO_S_AXI.ARID),
+    .AXI4_ARADDR(SDIO_S_AXI.ARADDR),
+    .AXI4_ARLEN(SDIO_S_AXI.ARLEN),
+    .AXI4_ARSIZE(SDIO_S_AXI.ARSIZE),
+    .AXI4_ARBURST(SDIO_S_AXI.ARBURST),
+    .AXI4_ARLOCK(SDIO_S_AXI.ARLOCK),
+    .AXI4_ARCACHE(SDIO_S_AXI.ARCACHE),
+    .AXI4_ARPROT(SDIO_S_AXI.ARPROT),
+    .AXI4_ARQOS(4'h0),
+    .AXI4_ARREGION(4'h0),
+    .AXI4_ARREADY(SDIO_S_AXI.ARREADY),
+    .AXI4_RVALID(SDIO_S_AXI.RVALID),
+    .AXI4_RID(SDIO_S_AXI.RID),
+    .AXI4_RDATA(SDIO_S_AXI.RDATA),
+    .AXI4_RRESP(SDIO_S_AXI.RRESP),
+    .AXI4_RLAST(SDIO_S_AXI.RLAST),
+    .AXI4_RREADY(SDIO_S_AXI.RREADY),
+
+    .AXI4L_AWVALID(SDIO_S_AXIL.AWVALID),
+    .AXI4L_AWADDR(SDIO_S_AXIL.AWADDR),
+    .AXI4L_AWPROT(SDIO_S_AXIL.AWPROT),
+    .AXI4L_AWREADY(SDIO_S_AXIL.AWREADY),
+    .AXI4L_WVALID(SDIO_S_AXIL.WVALID),
+    .AXI4L_WDATA(SDIO_S_AXIL.WDATA),
+    .AXI4L_WSTRB(SDIO_S_AXIL.WSTRB),
+    .AXI4L_WREADY(SDIO_S_AXIL.WREADY),
+    .AXI4L_BVALID(SDIO_S_AXIL.BVALID),
+    .AXI4L_BRESP(SDIO_S_AXIL.BRESP),
+    .AXI4L_BREADY(SDIO_S_AXIL.BREADY),
+    .AXI4L_ARVALID(SDIO_S_AXIL.ARVALID),
+    .AXI4L_ARADDR(SDIO_S_AXIL.ARADDR),
+    .AXI4L_ARPROT(SDIO_S_AXIL.ARPROT),
+    .AXI4L_ARREADY(SDIO_S_AXIL.ARREADY),
+    .AXI4L_RVALID(SDIO_S_AXIL.RVALID),
+    .AXI4L_RRESP(SDIO_S_AXIL.RRESP),
+    .AXI4L_RDATA(SDIO_S_AXIL.RDATA),
+    .AXI4L_RREADY(SDIO_S_AXIL.RREADY)
+);
+
+wire sd_1p8v;
+assign SD_O_1P8V = sd_1p8v;
+
+sdio #(
+    .LGFIFO(7),
+    .OPT_DMA(1'b1),
+    .ADDRESS_WIDTH(32),
+    .DMA_DW(64),
+    .AXI_IW(2), // ID Widtth
+    .OPT_LITTLE_ENDIAN(1'b1),
+    .OPT_SERDES(1'b0),
+    .OPT_DDR(1'b0),
+    .OPT_EMMC(1'b0),
+    // Bring-up safe mode: keep 1.8V switching disabled until PHY/regulator
+    // status is wired in (do not self-acknowledge voltage switching).
+    .OPT_1P8V(1'b0),
+    .OPT_CRCTOKEN(1'b1)
+    ) u_sdio_controller (
+        .i_clk(SYS_CLK),
+        .i_reset(~SYS_RESETn_int),
+        // Control Interface AXI lite
+        .S_AXIL_AWVALID(SDIO_S_AXIL.AWVALID),
+        .S_AXIL_AWREADY(SDIO_S_AXIL.AWREADY),
+        .S_AXIL_AWADDR(SDIO_S_AXIL.AWADDR[4:0]),
+        .S_AXIL_AWPROT(SDIO_S_AXIL.AWPROT),
+
+        .S_AXIL_WVALID(SDIO_S_AXIL.WVALID),
+        .S_AXIL_WREADY(SDIO_S_AXIL.WREADY),
+        .S_AXIL_WDATA(SDIO_S_AXIL.WDATA),
+        .S_AXIL_WSTRB(SDIO_S_AXIL.WSTRB),
+
+        .S_AXIL_BVALID(SDIO_S_AXIL.BVALID),
+        .S_AXIL_BREADY(SDIO_S_AXIL.BREADY),
+        .S_AXIL_BRESP(SDIO_S_AXIL.BRESP),
+
+        .S_AXIL_ARVALID(SDIO_S_AXIL.ARVALID),
+        .S_AXIL_ARREADY(SDIO_S_AXIL.ARREADY),
+        .S_AXIL_ARADDR(SDIO_S_AXIL.ARADDR[4:0]),
+        .S_AXIL_ARPROT(SDIO_S_AXIL.ARPROT),
+
+        .S_AXIL_RVALID(SDIO_S_AXIL.RVALID),
+        .S_AXIL_RREADY(SDIO_S_AXIL.RREADY),
+        .S_AXIL_RDATA(SDIO_S_AXIL.RDATA),
+        .S_AXIL_RRESP(SDIO_S_AXIL.RRESP),
+        // DMA AXI Manager
+        .M_AXI_AWVALID(SDIO_M_AXI.AWVALID),
+        .M_AXI_AWREADY(SDIO_M_AXI.AWREADY),
+        .M_AXI_AWID(SDIO_M_AXI.AWID),
+        .M_AXI_AWADDR(SDIO_M_AXI.AWADDR),
+        .M_AXI_AWLEN(SDIO_M_AXI.AWLEN),
+        .M_AXI_AWSIZE(SDIO_M_AXI.AWSIZE),
+        .M_AXI_AWBURST(SDIO_M_AXI.AWBURST),
+        .M_AXI_AWLOCK(SDIO_M_AXI.AWLOCK),
+        .M_AXI_AWCACHE(SDIO_M_AXI.AWCACHE),
+        .M_AXI_AWPROT(SDIO_M_AXI.AWPROT),
+        .M_AXI_AWQOS(),
+
+        .M_AXI_WVALID(SDIO_M_AXI.WVALID),
+        .M_AXI_WREADY(SDIO_M_AXI.WREADY),
+        .M_AXI_WDATA(SDIO_M_AXI.WDATA),
+        .M_AXI_WSTRB(SDIO_M_AXI.WSTRB),
+        .M_AXI_WLAST(SDIO_M_AXI.WLAST),
+
+        .M_AXI_BVALID(SDIO_M_AXI.BVALID),
+        .M_AXI_BID(SDIO_M_AXI.BID),
+        .M_AXI_BREADY(SDIO_M_AXI.BREADY),
+        .M_AXI_BRESP(SDIO_M_AXI.BRESP),
+
+        .M_AXI_ARVALID(SDIO_M_AXI.ARVALID),
+        .M_AXI_ARREADY(SDIO_M_AXI.ARREADY),
+        .M_AXI_ARID(SDIO_M_AXI.ARID),
+        .M_AXI_ARADDR(SDIO_M_AXI.ARADDR),
+        .M_AXI_ARLEN(SDIO_M_AXI.ARLEN),
+        .M_AXI_ARSIZE(SDIO_M_AXI.ARSIZE),
+        .M_AXI_ARBURST(SDIO_M_AXI.ARBURST),
+        .M_AXI_ARLOCK(SDIO_M_AXI.ARLOCK),
+        .M_AXI_ARCACHE(SDIO_M_AXI.ARCACHE),
+        .M_AXI_ARPROT(SDIO_M_AXI.ARPROT),
+        .M_AXI_ARQOS(),
+
+        .M_AXI_RVALID(SDIO_M_AXI.RVALID),
+        .M_AXI_RREADY(SDIO_M_AXI.RREADY),
+        .M_AXI_RID(SDIO_M_AXI.RID),
+        .M_AXI_RDATA(SDIO_M_AXI.RDATA),
+        .M_AXI_RLAST(SDIO_M_AXI.RLAST),
+        .M_AXI_RRESP(SDIO_M_AXI.RRESP),
+
+        // External Stream interface
+        .s_valid(),
+        .s_ready(),
+        .s_data(),
+        .m_valid(),
+        .m_ready(),
+        .m_data(),
+        .m_last(),
+
+        // ?
+        .i_card_detect(1'b1),
+        .o_hwreset_n(),
+        .o_1p8v(sd_1p8v),
+        .i_1p8v(1'b0),
+        .o_int(SDIO_IRQ),
+
+        // Interface to PHY
+        .o_cfg_ddr(SDIO_o_cfg_ddr),
+        .o_cfg_ds(SDIO_o_cfg_ds),
+        .o_cfg_dscmd(SDIO_o_cfg_dscmd),
+        .o_cfg_sample_shift(SDIO_o_cfg_sample_shift),
+        .o_sdclk(SDIO_o_sdclk),
+        .o_cmd_en(SDIO_o_cmd_en),
+        .o_cmd_tristate(SDIO_o_cmd_tristate),
+        .o_cmd_data(SDIO_o_cmd_data),
+        .o_data_en(SDIO_o_data_en),
+        .o_data_tristate(SDIO_o_data_tristate),
+        .o_rx_en(SDIO_o_rx_en),
+        .o_tx_data(SDIO_o_tx_data),
+        .i_cmd_strb(SDIO_i_cmd_strb),
+        .i_cmd_data(SDIO_i_cmd_data),
+        .i_cmd_collision(SDIO_i_cmd_collision),
+        .i_card_busy(SDIO_i_card_busy),
+        .i_rx_strb(SDIO_i_rx_strb),
+        .i_rx_data(SDIO_i_rx_data),
+        .i_crcack(SDIO_i_crcack),
+        .i_crcnak(SDIO_i_crcnak),
+        .S_AC_VALID(SDIO_AC_VALID),
+        .S_AC_DATA(SDIO_AC_DATA),
+        .S_AD_VALID(SDIO_AD_VALID),
+        .S_AD_DATA(SDIO_AD_DATA)
 );
 
 nic400_millisoc_main u_nic400_millisoc_main (
