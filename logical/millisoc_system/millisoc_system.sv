@@ -82,7 +82,7 @@ module millisoc_system(
     output wire             TRACECTL,
 
     // External memory interface (currently to DRAM in FPGA)
-    output wire [8:0]       AWID_EXT,
+    output wire [9:0]       AWID_EXT,
     output wire [31:0]      AWADDR_EXT,
     output wire [7:0]       AWLEN_EXT,
     output wire [2:0]       AWSIZE_EXT,
@@ -97,11 +97,11 @@ module millisoc_system(
     output wire             WLAST_EXT,
     output wire             WVALID_EXT,
     input wire              WREADY_EXT,
-    input wire  [8:0]       BID_EXT,
+    input wire  [9:0]       BID_EXT,
     input wire  [1:0]       BRESP_EXT,
     input wire              BVALID_EXT,
     output wire             BREADY_EXT,
-    output wire [8:0]       ARID_EXT,
+    output wire [9:0]       ARID_EXT,
     output wire [31:0]      ARADDR_EXT,
     output wire [7:0]       ARLEN_EXT,
     output wire [2:0]       ARSIZE_EXT,
@@ -111,7 +111,7 @@ module millisoc_system(
     output wire [2:0]       ARPROT_EXT,
     output wire             ARVALID_EXT,
     input wire              ARREADY_EXT,
-    input wire  [8:0]       RID_EXT,
+    input wire  [9:0]       RID_EXT,
     input wire  [63:0]      RDATA_EXT,
     input wire  [1:0]       RRESP_EXT,
     input wire              RLAST_EXT,
@@ -229,7 +229,7 @@ axi4_if #(.DATA_W(64), .ID_W(3), .ADDR_W(32)) CPU_AXI();
 axi3_if #(.DATA_W(64), .ID_W(4), .ADDR_W(32)) CPU_Rx_AXI();
 axi4_if #(.DATA_W(64), .ID_W(2), .ADDR_W(32)) DEBUG_AXI();
 
-axi3_if #(.DATA_W(64), .ID_W(3), .ADDR_W(32)) CPU_Rx_S_AXI();
+axi3_if #(.DATA_W(64), .ID_W(4), .ADDR_W(32)) CPU_Rx_S_AXI();
 axi3_if #(.DATA_W(32), .ID_W(4), .ADDR_W(32)) Rx_PERI_AXI();
 
 // - AXI to and From SDIO
@@ -849,8 +849,8 @@ millisoc_sys_ctrl u_millisoc_sys_ctrl(
     .cpu_mx_wait(CPUWAIT)
 );
 
-wire [4:0]  CPU_Rx_S_BID_unused;
-wire [4:0]  CPU_Rx_S_RID_unused;
+wire [3:0]  CPU_Rx_S_BID_unused;
+wire [3:0]  CPU_Rx_S_RID_unused;
 
 millisoc_rt_cpu_subsystem #(
     .BE(0)
@@ -931,7 +931,7 @@ millisoc_rt_cpu_subsystem #(
 
     // AXI Subordinate
     .ACLKENS0(1'b1),
-    .AWIDS0({5'h00, CPU_Rx_S_AXI.AWID}),
+    .AWIDS0({4'h0, CPU_Rx_S_AXI.AWID}),
     .AWADDRS0(CPU_Rx_S_AXI.AWADDR),
     .AWLENS0(CPU_Rx_S_AXI.AWLEN),
     .AWSIZES0(CPU_Rx_S_AXI.AWSIZE),
@@ -944,7 +944,7 @@ millisoc_rt_cpu_subsystem #(
     .AWVPTYS0(1'b0),
     .AWREADYS0(CPU_Rx_S_AXI.AWREADY),
     .AWRPTYS0(),
-    .WIDS0({5'h00, CPU_Rx_S_AXI.WID}),
+    .WIDS0({4'h0, CPU_Rx_S_AXI.WID}),
     .WDATAS0(CPU_Rx_S_AXI.WDATA),
     .WSTRBS0(CPU_Rx_S_AXI.WSTRB),
     .WLASTS0(CPU_Rx_S_AXI.WLAST),
@@ -958,7 +958,7 @@ millisoc_rt_cpu_subsystem #(
     .BVPTYS0(),
     .BREADYS0(CPU_Rx_S_AXI.BREADY),
     .BRPTYS0(1'b0),
-    .ARIDS0({5'h00,CPU_Rx_S_AXI.ARID}),
+    .ARIDS0({4'h0,CPU_Rx_S_AXI.ARID}),
     .ARADDRS0(CPU_Rx_S_AXI.ARADDR),
     .ARLENS0(CPU_Rx_S_AXI.ARLEN),
     .ARSIZES0(CPU_Rx_S_AXI.ARSIZE),
@@ -1490,9 +1490,12 @@ ROM_wrapper u_ROM_wrapper(
     .HRESP(ROM_AHB.HRESP)
 );
 
+wire [3:0]  SDIO_S_AXI_BID_unused;
+wire [3:0]  SDIO_S_AXI_RID_unused;
+
 mkaxi2axil_bridge u_axi2axil (
-    .CLK(SYS_CLK),
-    .RST_N(SYS_RESETn_int),
+    .CLK(FCLK),
+    .RST_N(nSYSRESET),
 
     .AXI4_AWVALID(SDIO_S_AXI.AWVALID),
     .AXI4_AWID({4'h0,SDIO_S_AXI.AWID}),
@@ -1512,7 +1515,7 @@ mkaxi2axil_bridge u_axi2axil (
     .AXI4_WLAST(SDIO_S_AXI.WLAST),
     .AXI4_WREADY(SDIO_S_AXI.WREADY),
     .AXI4_BVALID(SDIO_S_AXI.BVALID),
-    .AXI4_BID(SDIO_S_AXI.BID),
+    .AXI4_BID({SDIO_S_AXI_BID_unused, SDIO_S_AXI.BID}),
     .AXI4_BRESP(SDIO_S_AXI.BRESP),
     .AXI4_BREADY(SDIO_S_AXI.BREADY),
     .AXI4_ARVALID(SDIO_S_AXI.ARVALID),
@@ -1528,7 +1531,7 @@ mkaxi2axil_bridge u_axi2axil (
     .AXI4_ARREGION(4'h0),
     .AXI4_ARREADY(SDIO_S_AXI.ARREADY),
     .AXI4_RVALID(SDIO_S_AXI.RVALID),
-    .AXI4_RID(SDIO_S_AXI.RID),
+    .AXI4_RID({SDIO_S_AXI_RID_unused, SDIO_S_AXI.RID}),
     .AXI4_RDATA(SDIO_S_AXI.RDATA),
     .AXI4_RRESP(SDIO_S_AXI.RRESP),
     .AXI4_RLAST(SDIO_S_AXI.RLAST),
@@ -1574,8 +1577,8 @@ sdio #(
     .OPT_1P8V(1'b0),
     .OPT_CRCTOKEN(1'b1)
     ) u_sdio_controller (
-        .i_clk(SYS_CLK),
-        .i_reset(~SYS_RESETn_int),
+        .i_clk(FCLK),
+        .i_reset(~nSYSRESET),
         // Control Interface AXI lite
         .S_AXIL_AWVALID(SDIO_S_AXIL.AWVALID),
         .S_AXIL_AWREADY(SDIO_S_AXIL.AWREADY),
